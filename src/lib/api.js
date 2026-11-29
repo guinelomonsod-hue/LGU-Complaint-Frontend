@@ -73,6 +73,219 @@ function invalidateFeedbackMonitoringCache() {
   feedbackMonitoringRequests.clear();
 }
 
+// Citizen-owned complaint and feedback responses survive page unmounts, but
+// remain isolated from staff monitoring data and are invalidated separately.
+const CITIZEN_DATA_CACHE_TTL = 10 * 1000;
+const citizenDataCache = new Map();
+const citizenDataRequests = new Map();
+
+// Barangay Head complaint lists use a distinct namespace from citizen and
+// LGU-Staff data because their response scope and invalidation events differ.
+const BARANGAY_HEAD_COMPLAINTS_CACHE_TTL = 10 * 1000;
+const barangayHeadComplaintsCache = new Map();
+const barangayHeadComplaintsRequests = new Map();
+const barangayHeadHistoryCache = new Map();
+const barangayHeadHistoryRequests = new Map();
+
+// Department Head and Department Personnel list responses have separate role
+// namespaces so one role's view can never be reused by the other.
+const DEPARTMENT_HEAD_MONITORING_CACHE_TTL = 10 * 1000;
+const DEPARTMENT_HEAD_COMPLAINTS_CACHE_TTL = 10 * 1000;
+const DEPARTMENT_HEAD_PERSONNEL_CACHE_TTL = 30 * 1000;
+const DEPARTMENT_PERSONNEL_COMPLAINTS_CACHE_TTL = 10 * 1000;
+const departmentHeadCache = new Map();
+const departmentHeadRequests = new Map();
+const departmentPersonnelCache = new Map();
+const departmentPersonnelRequests = new Map();
+
+const ADMIN_COMPLAINTS_CACHE_TTL = 10 * 1000;
+const adminComplaintsCache = new Map();
+const adminComplaintsRequests = new Map();
+
+function invalidateDepartmentRoleCaches(cache, requests) {
+  cache.clear();
+  requests.clear();
+}
+
+function invalidateDepartmentRoleCacheForUser(cache, requests, role, userId, endpoints) {
+  const prefixes = endpoints.map((endpoint) => `${userId}:${role}:${endpoint}:`);
+  for (const key of cache.keys()) {
+    if (prefixes.some((prefix) => key.startsWith(prefix))) cache.delete(key);
+  }
+  for (const key of requests.keys()) {
+    if (prefixes.some((prefix) => key.startsWith(prefix))) requests.delete(key);
+  }
+}
+
+async function invalidateDepartmentRoleCacheForCurrentUser(cache, requests, role, endpoints) {
+  try {
+    const { data, error } = await supabase.auth.getSession();
+    const userId = data.session?.user?.id;
+    if (!error && userId) {
+      invalidateDepartmentRoleCacheForUser(cache, requests, role, userId, endpoints);
+    }
+  } catch {
+    // Cache invalidation must not turn a successful mutation into a failure.
+  }
+}
+
+async function getCachedDepartmentResponse(
+  cache,
+  requests,
+  role,
+  endpoint,
+  parameters,
+  path,
+  ttl,
+  { forceRefresh = false } = {}
+) {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+
+  const userId = data.session?.user?.id;
+  if (!userId) return fetchWithAccessToken(path);
+
+  const cacheKey = `${userId}:${role}:${endpoint}:${parameters}`;
+  const cached = cache.get(cacheKey);
+  if (!forceRefresh && cached && Date.now() < cached.expiresAt) {
+    return cached.value;
+  }
+
+  const pending = requests.get(cacheKey);
+  if (!forceRefresh && pending) return pending.promise;
+
+  const request = { promise: null };
+  request.promise = fetchWithAccessToken(path)
+    .then((result) => {
+      if (requests.get(cacheKey) === request) {
+        cache.set(cacheKey, { value: result, expiresAt: Date.now() + ttl });
+      }
+      return result;
+    })
+    .finally(() => {
+      if (requests.get(cacheKey) === request) requests.delete(cacheKey);
+    });
+
+  // Replacing a pending entry on force refresh prevents an older request from
+  // writing stale data or deleting the newer request during cleanup.
+  requests.set(cacheKey, request);
+  return request.promise;
+}
+
+function invalidateBarangayHeadComplaintsCache() {
+  barangayHeadComplaintsCache.clear();
+  barangayHeadComplaintsRequests.clear();
+}
+
+function invalidateBarangayHeadHistoryCache() {
+  barangayHeadHistoryCache.clear();
+  barangayHeadHistoryRequests.clear();
+}
+
+function invalidateBarangayHeadComplaintCaches() {
+  invalidateBarangayHeadComplaintsCache();
+  invalidateBarangayHeadHistoryCache();
+}
+
+function invalidateCitizenDataCache(endpointPrefix = "") {
+  const matchesEndpoint = (key) => {
+    const endpointKey = key.slice(key.indexOf(":") + 1);
+    return !endpointPrefix || endpointKey.startsWith(endpointPrefix);
+  };
+
+  for (const key of citizenDataCache.keys()) {
+    if (matchesEndpoint(key)) citizenDataCache.delete(key);
+  }
+  for (const key of citizenDataRequests.keys()) {
+    if (matchesEndpoint(key)) citizenDataRequests.delete(key);
+  }
+}
+
+async function getCachedCitizenResponse(endpointKey, path, { forceRefresh = false } = {}) {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+
+  const userId = data.session?.user?.id;
+  if (!userId) return fetchWithAccessToken(path);
+
+  const cacheKey = `${userId}:${endpointKey}`;
+  const cached = citizenDataCache.get(cacheKey);
+  if (!forceRefresh && cached && Date.now() < cached.expiresAt) {
+    return cached.value;
+  }
+
+  const pending = citizenDataRequests.get(cacheKey);
+  if (!forceRefresh && pending) return pending.promise;
+
+  const request = { promise: null };
+  request.promise = fetchWithAccessToken(path)
+    .then((result) => {
+      if (citizenDataRequests.get(cacheKey) === request) {
+        citizenDataCache.set(cacheKey, {
+          value: result,
+          expiresAt: Date.now() + CITIZEN_DATA_CACHE_TTL,
+        });
+      }
+      return result;
+    })
+    .finally(() => {
+      if (citizenDataRequests.get(cacheKey) === request) {
+        citizenDataRequests.delete(cacheKey);
+      }
+    });
+
+  // Replacing an in-flight request on force refresh also prevents its older
+  // response from being written to the cache when it eventually completes.
+  citizenDataRequests.set(cacheKey, request);
+  return request.promise;
+}
+
+async function getCachedBarangayHeadResponse(
+  cache,
+  requests,
+  endpoint,
+  parameters,
+  path,
+  { forceRefresh = false } = {}
+) {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+
+  const userId = data.session?.user?.id;
+  if (!userId) return fetchWithAccessToken(path);
+
+  const cacheKey = `${userId}:barangay-head:${endpoint}:${parameters}`;
+  const cached = cache.get(cacheKey);
+  if (!forceRefresh && cached && Date.now() < cached.expiresAt) {
+    return cached.value;
+  }
+
+  const pending = requests.get(cacheKey);
+  if (!forceRefresh && pending) return pending.promise;
+
+  const request = { promise: null };
+  request.promise = fetchWithAccessToken(path)
+    .then((result) => {
+      if (requests.get(cacheKey) === request) {
+        cache.set(cacheKey, {
+          value: result,
+          expiresAt: Date.now() + BARANGAY_HEAD_COMPLAINTS_CACHE_TTL,
+        });
+      }
+      return result;
+    })
+    .finally(() => {
+      if (requests.get(cacheKey) === request) {
+        requests.delete(cacheKey);
+      }
+    });
+
+  // A forced refresh replaces the pending entry. Older responses can still
+  // resolve for their original caller, but cannot write cache or clear this request.
+  requests.set(cacheKey, request);
+  return request.promise;
+}
+
 async function getCachedUserResponse(cache, requests, userKey, ttl, endpoint) {
   const { data, error } = await supabase.auth.getSession();
   if (error) throw error;
@@ -118,9 +331,54 @@ const UNREAD_NOTIFICATION_COUNT_CACHE_TTL = 10 * 1000;
 const unreadNotificationCountCache = new Map();
 const unreadNotificationCountRequests = new Map();
 
+const NOTIFICATION_LIST_CACHE_TTL = 10 * 1000;
+const notificationListCache = new Map();
+const notificationListRequests = new Map();
+const notificationListRequestVersions = new Map();
+
 function invalidateUnreadNotificationCountCache() {
   unreadNotificationCountCache.clear();
   unreadNotificationCountRequests.clear();
+}
+
+function invalidateNotificationListCacheForUser(userId) {
+  const prefix = `${userId}:notification-list:/notifications:`;
+  const keys = new Set([
+    ...notificationListCache.keys(),
+    ...notificationListRequests.keys(),
+    ...notificationListRequestVersions.keys(),
+  ]);
+
+  for (const key of keys) {
+    if (!key.startsWith(prefix)) continue;
+    notificationListRequestVersions.set(
+      key,
+      (notificationListRequestVersions.get(key) || 0) + 1
+    );
+    notificationListCache.delete(key);
+    notificationListRequests.delete(key);
+  }
+}
+
+function invalidateAllNotificationListCache() {
+  for (const key of notificationListRequestVersions.keys()) {
+    notificationListRequestVersions.set(
+      key,
+      notificationListRequestVersions.get(key) + 1
+    );
+  }
+  notificationListCache.clear();
+  notificationListRequests.clear();
+}
+
+async function invalidateNotificationListCacheForCurrentUser() {
+  try {
+    const { data, error } = await supabase.auth.getSession();
+    const userId = data.session?.user?.id;
+    if (!error && userId) invalidateNotificationListCacheForUser(userId);
+  } catch {
+    // Cache invalidation must not turn a successful mutation into a failure.
+  }
 }
 
 
@@ -225,6 +483,13 @@ supabase.auth.onAuthStateChange((event) => {
     invalidateStaffAccountsCache();
     invalidateUnreadNotificationCountCache();
     invalidateStaffComplaintDataCaches();
+    invalidateCitizenDataCache();
+    invalidateBarangayHeadComplaintCaches();
+    invalidateDepartmentRoleCaches(departmentHeadCache, departmentHeadRequests);
+    invalidateDepartmentRoleCaches(departmentPersonnelCache, departmentPersonnelRequests);
+    adminComplaintsCache.clear();
+    adminComplaintsRequests.clear();
+    invalidateAllNotificationListCache();
   }
 });
 
@@ -441,14 +706,37 @@ if (requestVersion === barangaysRequestVersion) {
 }
 
 
-export function getBarangayHeadComplaints(page = 1) {
-  return fetchWithAccessToken(`/barangay/complaints?page=${page}`);
+export function getBarangayHeadComplaints(page = 1, { forceRefresh = false } = {}) {
+  const path = `/barangay/complaints?page=${page}`;
+  return getCachedBarangayHeadResponse(
+    barangayHeadComplaintsCache,
+    barangayHeadComplaintsRequests,
+    "/barangay/complaints",
+    `page=${page}`,
+    path,
+    { forceRefresh }
+  );
 }
 
-export function getBarangayComplaintHistory(page = 1, status = "all") {
+export function getBarangayComplaintHistory(
+  page = 1,
+  status = "all",
+  { forceRefresh = false } = {}
+) {
+  const normalizedStatus = status === undefined || status === "all"
+    ? "all"
+    : String(status);
   const params = new URLSearchParams({ page: String(page) });
   if (status !== "all") params.set("status", status);
-  return fetchWithAccessToken(`/barangay/complaints/history?${params}`);
+  const path = `/barangay/complaints/history?${params}`;
+  return getCachedBarangayHeadResponse(
+    barangayHeadHistoryCache,
+    barangayHeadHistoryRequests,
+    "/barangay/complaints/history",
+    `page=${page}&status=${normalizedStatus}`,
+    path,
+    { forceRefresh }
+  );
 }
 
 export function getBarangayDashboardSummary() {
@@ -710,6 +998,8 @@ export async function createComplaint(complaintData) {
     method: "POST",
     body: formData,
   });
+  await invalidateNotificationListCacheForCurrentUser();
+  invalidateCitizenDataCache("/complaints?");
   invalidateDashboardSummaryCaches(["staff", "admin"]);
   invalidateStaffComplaintHistoryCache();
   invalidateStaffReportsCache();
@@ -725,8 +1015,9 @@ export function chatWithComplaintAssistant(messages, { signal, timeoutMs } = {})
   });
 }
 
-export function getCitizenComplaints(page = 1) {
-  return fetchWithAccessToken(`/complaints?page=${page}`);
+export function getCitizenComplaints(page = 1, { forceRefresh = false } = {}) {
+  const path = `/complaints?page=${page}`;
+  return getCachedCitizenResponse(path, path, { forceRefresh });
 }
 
 export function getCitizenComplaint(complaintId) {
@@ -771,8 +1062,10 @@ export async function reviewComplaint(
       priority,
     }),
   });
+  await invalidateNotificationListCacheForCurrentUser();
   invalidateDashboardSummaryCaches(["staff", "admin"]);
   invalidateStaffComplaintDataCaches();
+  invalidateBarangayHeadHistoryCache();
   return result;
 }
 
@@ -790,8 +1083,10 @@ export async function routeComplaint(
       department_id: departmentId,
     }),
   });
+  await invalidateNotificationListCacheForCurrentUser();
   invalidateDashboardSummaryCaches(["staff", "barangay", "departmentPersonnel", "admin"]);
   invalidateStaffComplaintDataCaches();
+  invalidateBarangayHeadComplaintCaches();
   return result;
 }
 
@@ -809,12 +1104,32 @@ export async function getEligibleAssignees(complaintId) {
 |--------------------------------------------------------------------------
 */
 
-export function getDepartmentHeadComplaints(page = 1) {
-  return fetchWithAccessToken(`/department/complaints?page=${page}`);
+export function getDepartmentHeadComplaints(page = 1, options = {}) {
+  const path = `/department/complaints?page=${page}`;
+  return getCachedDepartmentResponse(
+    departmentHeadCache,
+    departmentHeadRequests,
+    "department-head",
+    "complaints",
+    `page=${page}`,
+    path,
+    DEPARTMENT_HEAD_COMPLAINTS_CACHE_TTL,
+    options
+  );
 }
 
-export function getDepartmentMonitoring(page = 1) {
-  return fetchWithAccessToken(`/department/monitoring?page=${page}`);
+export function getDepartmentMonitoring(page = 1, options = {}) {
+  const path = `/department/monitoring?page=${page}`;
+  return getCachedDepartmentResponse(
+    departmentHeadCache,
+    departmentHeadRequests,
+    "department-head",
+    "monitoring",
+    `page=${page}`,
+    path,
+    DEPARTMENT_HEAD_MONITORING_CACHE_TTL,
+    options
+  );
 }
 
 export function getDepartmentPersonnelDashboardSummary() {
@@ -824,8 +1139,17 @@ export function getDepartmentPersonnelDashboardSummary() {
   );
 }
 
-export async function getDepartmentPersonnel() {
-  const result = await fetchWithAccessToken("/department/personnel");
+export async function getDepartmentPersonnel(options = {}) {
+  const result = await getCachedDepartmentResponse(
+    departmentHeadCache,
+    departmentHeadRequests,
+    "department-head",
+    "personnel",
+    "",
+    "/department/personnel",
+    DEPARTMENT_HEAD_PERSONNEL_CACHE_TTL,
+    options
+  );
 
   return result.data || [];
 }
@@ -845,6 +1169,13 @@ export async function assignComplaintToPersonnel(
       }),
     }
   );
+  await invalidateNotificationListCacheForCurrentUser();
+  await invalidateDepartmentRoleCacheForCurrentUser(
+    departmentHeadCache,
+    departmentHeadRequests,
+    "department-head",
+    ["monitoring", "complaints"]
+  );
   invalidateDashboardSummaryCaches(["departmentPersonnel"]);
   invalidateStaffComplaintHistoryCache();
   invalidateFeedbackMonitoringCache();
@@ -853,9 +1184,17 @@ export async function assignComplaintToPersonnel(
 
 /*Department Personnel*/
 
-export function getDepartmentPersonnelComplaints(page = 1) {
-  return fetchWithAccessToken(
-    `/department/personnel/complaints?page=${page}`
+export function getDepartmentPersonnelComplaints(page = 1, options = {}) {
+  const path = `/department/personnel/complaints?page=${page}`;
+  return getCachedDepartmentResponse(
+    departmentPersonnelCache,
+    departmentPersonnelRequests,
+    "department-personnel",
+    "complaints",
+    `page=${page}`,
+    path,
+    DEPARTMENT_PERSONNEL_COMPLAINTS_CACHE_TTL,
+    options
   );
 }
 export async function submitComplaintResolution(
@@ -894,6 +1233,13 @@ export async function startDepartmentPersonnelWork(complaintId) {
       method: "POST",
     }
   );
+  await invalidateNotificationListCacheForCurrentUser();
+  await invalidateDepartmentRoleCacheForCurrentUser(
+    departmentPersonnelCache,
+    departmentPersonnelRequests,
+    "department-personnel",
+    ["complaints"]
+  );
   invalidateDashboardSummaryCaches(["departmentPersonnel"]);
   invalidateStaffComplaintDataCaches();
   return result;
@@ -905,8 +1251,10 @@ export async function startBarangayHeadWork(complaintId) {
       method: "POST",
     }
   );
+  await invalidateNotificationListCacheForCurrentUser();
   invalidateDashboardSummaryCaches(["barangay"]);
   invalidateStaffComplaintDataCaches();
+  invalidateBarangayHeadComplaintCaches();
   return result;
 }
 
@@ -931,8 +1279,14 @@ export async function reviewResolution(
       }),
     }
   );
+  if (decision === "approved" && result.data?.complaint?.status === "resolved") {
+    await invalidateNotificationListCacheForCurrentUser();
+  }
   invalidateDashboardSummaryCaches(["staff", "barangay", "departmentPersonnel", "admin"]);
   invalidateStaffComplaintDataCaches();
+  if (decision === "approved") {
+    invalidateBarangayHeadComplaintCaches();
+  }
   return result;
 }
 
@@ -970,6 +1324,16 @@ export async function requestComplaintEscalation(
   });
   invalidateDashboardSummaryCaches(["staff", "barangay", "departmentPersonnel", "admin"]);
   invalidateStaffComplaintDataCaches();
+  if (destinationDepartmentId) {
+    invalidateBarangayHeadComplaintCaches();
+  } else if (higherAuthorityOffice) {
+    await invalidateDepartmentRoleCacheForCurrentUser(
+      departmentHeadCache,
+      departmentHeadRequests,
+      "department-head",
+      ["monitoring"]
+    );
+  }
   return result;
 }
 
@@ -985,8 +1349,10 @@ export async function reviewStaffEscalation(escalationId, review) {
       body: JSON.stringify(review),
     }
   );
+  await invalidateNotificationListCacheForCurrentUser();
   invalidateDashboardSummaryCaches(["staff", "barangay", "departmentPersonnel", "admin"]);
   invalidateStaffComplaintDataCaches();
+  invalidateBarangayHeadComplaintCaches();
   return result;
 }
 
@@ -1005,6 +1371,12 @@ export async function recordDepartmentEscalationOutcome(
   );
   invalidateDashboardSummaryCaches(["staff", "barangay", "departmentPersonnel", "admin"]);
   invalidateStaffComplaintDataCaches();
+  await invalidateDepartmentRoleCacheForCurrentUser(
+    departmentHeadCache,
+    departmentHeadRequests,
+    "department-head",
+    ["monitoring"]
+  );
   return result;
 }
 
@@ -1014,8 +1386,42 @@ export function getAdminDashboardSummary() {
   return getCachedDashboardSummary("admin", "/admin/dashboard-summary");
 }
 
-export function getAdminComplaints(page = 1) {
-  return fetchWithAccessToken(`/admin/complaints?page=${page}`);
+export async function getAdminComplaints(page = 1, { forceRefresh = false } = {}) {
+  const path = `/admin/complaints?page=${page}`;
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+
+  const userId = data.session?.user?.id;
+  if (!userId) return fetchWithAccessToken(path);
+
+  const cacheKey = `${userId}:system-administrator:/admin/complaints:page=${page}`;
+  const cached = adminComplaintsCache.get(cacheKey);
+  if (!forceRefresh && cached && Date.now() < cached.expiresAt) {
+    return cached.value;
+  }
+
+  const pending = adminComplaintsRequests.get(cacheKey);
+  if (!forceRefresh && pending) return pending.promise;
+
+  const request = { promise: null };
+  request.promise = fetchWithAccessToken(path)
+    .then((result) => {
+      if (adminComplaintsRequests.get(cacheKey) === request) {
+        adminComplaintsCache.set(cacheKey, {
+          value: result,
+          expiresAt: Date.now() + ADMIN_COMPLAINTS_CACHE_TTL,
+        });
+      }
+      return result;
+    })
+    .finally(() => {
+      if (adminComplaintsRequests.get(cacheKey) === request) {
+        adminComplaintsRequests.delete(cacheKey);
+      }
+    });
+
+  adminComplaintsRequests.set(cacheKey, request);
+  return request.promise;
 }
 
 export function getStaffDashboardSummary() {
@@ -1051,13 +1457,17 @@ export async function getFeedbackMonitoring(filters = {}) {
   );
 }
 
-export async function getMyFeedback(page = 1) {
-  return fetchWithAccessToken(`/feedback?page=${page}`);
+export async function getMyFeedback(page = 1, { forceRefresh = false } = {}) {
+  const path = `/feedback?page=${page}`;
+  return getCachedCitizenResponse(`/citizen${path}`, path, { forceRefresh });
 }
 
-export async function getEligibleFeedbackComplaints() {
-  const result = await fetchWithAccessToken(
-    "/feedback/eligible-complaints"
+export async function getEligibleFeedbackComplaints({ forceRefresh = false } = {}) {
+  const path = "/feedback/eligible-complaints";
+  const result = await getCachedCitizenResponse(
+    `/citizen${path}`,
+    path,
+    { forceRefresh }
   );
 
   return result.data || [];
@@ -1078,6 +1488,8 @@ export async function submitCitizenFeedback(
       }),
     }
   );
+  invalidateCitizenDataCache("/citizen/feedback?page=");
+  invalidateCitizenDataCache("/citizen/feedback/eligible-complaints");
   invalidateDashboardSummaryCaches(["staff", "admin"]);
   invalidateFeedbackMonitoringCache();
   return result;
@@ -1097,8 +1509,65 @@ export function announceNotificationsChanged() {
 }
 
 export async function getCitizenNotificationsPage(page = 1, options = {}) {
+  const { forceRefresh = false, ...requestOptions } = options;
+  const signal = requestOptions.signal;
+  if (signal?.aborted) throw new ApiAbortError();
+
   const params = new URLSearchParams({ page: String(page) });
-  const result = await fetchWithAccessToken(`/notifications?${params}`, options);
+  const path = `/notifications?${params}`;
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+
+  const userId = data.session?.user?.id;
+  if (!userId) {
+    return normalizeNotificationPage(
+      await fetchWithAccessToken(path, requestOptions),
+      page
+    );
+  }
+
+  const cacheKey = `${userId}:notification-list:/notifications:page=${page}`;
+  const cached = notificationListCache.get(cacheKey);
+  if (!forceRefresh && cached && Date.now() < cached.expiresAt) {
+    if (signal?.aborted) throw new ApiAbortError();
+    return cached.value;
+  }
+
+  const hasSignal = Boolean(signal);
+  const pending = notificationListRequests.get(cacheKey);
+  if (!hasSignal && !forceRefresh && pending) return pending.promise;
+
+  const requestVersion = (notificationListRequestVersions.get(cacheKey) || 0) + 1;
+  notificationListRequestVersions.set(cacheKey, requestVersion);
+  if (hasSignal || forceRefresh) notificationListRequests.delete(cacheKey);
+
+  const request = { promise: null };
+  request.promise = fetchWithAccessToken(path, requestOptions)
+    .then((result) => {
+      const normalized = normalizeNotificationPage(result, page);
+      if (
+        !signal?.aborted &&
+        notificationListRequestVersions.get(cacheKey) === requestVersion &&
+        (hasSignal || notificationListRequests.get(cacheKey) === request)
+      ) {
+        notificationListCache.set(cacheKey, {
+          value: normalized,
+          expiresAt: Date.now() + NOTIFICATION_LIST_CACHE_TTL,
+        });
+      }
+      return normalized;
+    })
+    .finally(() => {
+      if (notificationListRequests.get(cacheKey) === request) {
+        notificationListRequests.delete(cacheKey);
+      }
+    });
+
+  if (!hasSignal) notificationListRequests.set(cacheKey, request);
+  return request.promise;
+}
+
+function normalizeNotificationPage(result, page) {
   const paginator = result.data;
   const notifications = paginator?.data;
 
@@ -1206,6 +1675,7 @@ export async function markNotificationAsRead(notificationId) {
     }
   );
   invalidateUnreadNotificationCountCache();
+  await invalidateNotificationListCacheForCurrentUser();
   return result;
 }
 
@@ -1214,6 +1684,7 @@ export async function markAllNotificationsAsRead() {
     method: "PATCH",
   });
   invalidateUnreadNotificationCountCache();
+  await invalidateNotificationListCacheForCurrentUser();
   return result;
 }
 

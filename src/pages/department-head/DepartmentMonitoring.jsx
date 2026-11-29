@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import Swal from "sweetalert2";
 import StaffLayout from "../../layouts/StaffLayout";
@@ -35,6 +35,7 @@ export default function DepartmentMonitoring() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
+  const forceRefreshOnNextLoad = useRef(false);
   const [dialog, setDialog] = useState(null);
   const [office, setOffice] = useState("");
   const [reason, setReason] = useState("");
@@ -49,7 +50,9 @@ export default function DepartmentMonitoring() {
       setError("");
 
       try {
-        const result = await getDepartmentMonitoring(page);
+        const forceRefresh = forceRefreshOnNextLoad.current;
+        forceRefreshOnNextLoad.current = false;
+        const result = await getDepartmentMonitoring(page, { forceRefresh });
         if (!active) return;
 
         setComplaints(result.data || []);
@@ -163,7 +166,10 @@ export default function DepartmentMonitoring() {
         ) : error ? (
           <div className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
             {error}
-            <button type="button" className="ml-3 font-semibold underline" onClick={() => setRefreshKey((current) => current + 1)}>Try again</button>
+            <button type="button" className="ml-3 font-semibold underline" onClick={() => {
+              forceRefreshOnNextLoad.current = true;
+              setRefreshKey((current) => current + 1);
+            }}>Try again</button>
           </div>
         ) : complaints.length === 0 ? (
           <div className="glass rounded-2xl px-5 py-12 text-center">

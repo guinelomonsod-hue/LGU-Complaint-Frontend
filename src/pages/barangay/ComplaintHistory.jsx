@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import StaffLayout from "../../layouts/StaffLayout";
 import { Icon, StatusBadge } from "../../components/ui";
 import { getBarangayComplaintHistory } from "../../lib/api";
@@ -145,10 +145,14 @@ export default function BarangayComplaintHistory() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  const forceRefreshRef = useRef(false);
 
   useEffect(() => {
     let active = true;
-    getBarangayComplaintHistory(page, statusFilter)
+    const forceRefresh = forceRefreshRef.current;
+    forceRefreshRef.current = false;
+
+    getBarangayComplaintHistory(page, statusFilter, { forceRefresh })
       .then((result) => {
         if (
           !Array.isArray(result?.data) ||
@@ -193,6 +197,7 @@ export default function BarangayComplaintHistory() {
   function retry() {
     setLoading(true);
     setError("");
+    forceRefreshRef.current = true;
     setReloadKey((value) => value + 1);
   }
 

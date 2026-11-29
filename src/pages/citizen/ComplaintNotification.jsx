@@ -93,14 +93,20 @@ export default function Notifications() {
   const [markingAll, setMarkingAll] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
   const requestSequence = useRef(0);
+  const forceRefreshNextRequest = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
     const requestId = ++requestSequence.current;
+    const forceRefresh = forceRefreshNextRequest.current;
+    forceRefreshNextRequest.current = false;
     let isActive = true;
 
     Promise.all([
-      getCitizenNotificationsPage(page, { signal: controller.signal }),
+      getCitizenNotificationsPage(page, {
+        signal: controller.signal,
+        forceRefresh,
+      }),
       getUnreadNotificationCount({ signal: controller.signal }),
     ])
       .then(([pageResult, unreadData]) => {
@@ -154,6 +160,7 @@ export default function Notifications() {
     setError("");
     setLoadFailed(false);
     setNotifications([]);
+    forceRefreshNextRequest.current = true;
     setRetryKey((current) => current + 1);
   }
 

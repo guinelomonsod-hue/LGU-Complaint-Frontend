@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Swal from "sweetalert2";
 import StaffLayout from "../../layouts/StaffLayout";
 import { Icon, inputClass, primaryBtn } from "../../components/ui";
@@ -20,6 +20,7 @@ export default function ComplaintAssignment() {
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const forceRefreshOnNextLoad = useRef(false);
 
   useEffect(() => {
     async function loadData() {
@@ -27,9 +28,11 @@ export default function ComplaintAssignment() {
       setError("");
 
       try {
+        const forceRefresh = forceRefreshOnNextLoad.current;
+        forceRefreshOnNextLoad.current = false;
         const [complaintResult, personnelResult] = await Promise.all([
-          getDepartmentHeadComplaints(page),
-          getDepartmentPersonnel(),
+          getDepartmentHeadComplaints(page, { forceRefresh }),
+          getDepartmentPersonnel({ forceRefresh }),
         ]);
 
         setComplaints(
@@ -183,7 +186,10 @@ export default function ComplaintAssignment() {
             <p className="text-sm font-medium text-red-700">{error}</p>
             <button
               type="button"
-              onClick={() => setRefreshKey((current) => current + 1)}
+              onClick={() => {
+                forceRefreshOnNextLoad.current = true;
+                setRefreshKey((current) => current + 1);
+              }}
               className="mt-3 text-sm font-semibold text-red-700 underline"
             >
               Try again

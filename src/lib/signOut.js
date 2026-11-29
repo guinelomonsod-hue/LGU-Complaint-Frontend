@@ -1,8 +1,9 @@
-import Swal from "sweetalert2";
+
 import { supabase } from "./supabase";
 
 export async function confirmAndSignOut(navigate, redirectTo = "/login") {
-  const confirmation = await Swal.fire({
+  const { default: Swal } = await import("sweetalert2");
+  const { isConfirmed } = await Swal.fire({
     title: "Sign out?",
     text: "You will need to sign in again to access your account.",
     icon: "question",
@@ -15,7 +16,7 @@ export async function confirmAndSignOut(navigate, redirectTo = "/login") {
     focusCancel: true,
   });
 
-  if (!confirmation.isConfirmed) return false;
+  if (!isConfirmed) return false;
   
   try {
     const { error } = await supabase.auth.signOut();

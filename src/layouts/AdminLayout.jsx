@@ -10,7 +10,6 @@ const navigation = [
   { label: "User Management", icon: "users", path: "/admin/users" },
   { label: "Barangays", icon: "map", path: "/admin/barangays" },
   { label: "Departments", icon: "building", path: "/admin/departments" },
-  { label: "Settings", icon: "settings", path: "/admin/settings" },
 ];
 
 const focusRing =

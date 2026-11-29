@@ -125,14 +125,14 @@ export default function NotificationBell() {
     return request;
   }, []);
 
-  const loadNotifications = useCallback(async () => {
+  const loadNotifications = useCallback(async ({ forceRefresh = false } = {}) => {
     if (notificationsRequestRef.current) return notificationsRequestRef.current;
 
     setLoading(true);
     setError("");
 
     const request = Promise.all([
-      getCitizenNotificationsPage(1),
+      getCitizenNotificationsPage(1, { forceRefresh }),
       refreshUnreadCount(),
     ])
       .then(([page]) => {
@@ -371,7 +371,7 @@ export default function NotificationBell() {
             <div role="alert" className="border-b border-red-100 bg-red-50 px-4 py-2 text-xs text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-200">
               {error}
               {!loading && (
-                <button type="button" onClick={() => void loadNotifications()} className="ml-2 font-semibold underline">
+                <button type="button" onClick={() => void loadNotifications({ forceRefresh: true })} className="ml-2 font-semibold underline">
                   Retry
                 </button>
               )}

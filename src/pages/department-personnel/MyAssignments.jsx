@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import StaffLayout from "../../layouts/StaffLayout";
 import {
@@ -19,6 +19,7 @@ export default function MyAssignments() {
   const [reloadKey, setReloadKey] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const forceRefreshOnNextLoad = useRef(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -28,7 +29,9 @@ export default function MyAssignments() {
         setLoading(true);
         setError("");
 
-        const result = await getDepartmentPersonnelComplaints(page);
+        const forceRefresh = forceRefreshOnNextLoad.current;
+        forceRefreshOnNextLoad.current = false;
+        const result = await getDepartmentPersonnelComplaints(page, { forceRefresh });
 
         if (isMounted) {
           setAssignments(result.data || []);
@@ -84,6 +87,7 @@ export default function MyAssignments() {
               type="button"
               onClick={() => {
                 setLoading(true);
+                forceRefreshOnNextLoad.current = true;
                 setReloadKey((current) => current + 1);
               }}
               className="mt-3 text-sm font-semibold text-red-700 underline"
