@@ -154,7 +154,7 @@ export default function ComplaintQueue() {
                           {complaint.title}
                         </p>
                         <p className="mt-0.5 text-xs text-slate-500">
-                          {complaint.id}
+                          Tracking number: {complaint.tracking_number || "Unavailable"}
                         </p>
                       </td>
 

@@ -56,7 +56,7 @@ export default function MyAssignments() {
   }, [page, reloadKey]);
 
   const visibleAssignments = assignments.filter((item) => {
-    const matchesSearch = `${item.id} ${item.title} ${item.category?.name || ""}`
+    const matchesSearch = `${item.tracking_number || ""} ${item.title} ${item.category?.name || ""}`
       .toLowerCase()
       .includes(search.toLowerCase());
     const matchesStatus = statusFilter === "all" || item.status === statusFilter;
@@ -148,7 +148,7 @@ export default function MyAssignments() {
 
                       <div className="min-w-0">
                         <p className="text-xs font-medium text-slate-500">
-                          Complaint ID: {item.id}
+                          Tracking number: {item.tracking_number || "Unavailable"}
                         </p>
 
                         <h3 className="mt-1 text-base font-semibold text-slate-900">

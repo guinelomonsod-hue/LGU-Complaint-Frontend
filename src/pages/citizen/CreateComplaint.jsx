@@ -25,8 +25,11 @@ import {
 // Constants and helpers
 // -----------------------------------------------------------------------------
 
-const REQUEST_TIMEOUT = 45_000;
-const MAX_MESSAGES = 100;
+// Keep the browser deadline beyond the backend provider timeout (45 seconds)
+// so the client does not abandon a request while the server is still waiting.
+const REQUEST_TIMEOUT = 55_000;
+const MAX_MESSAGES = 60;
+const MAX_CONVERSATION_CHARACTERS = 20_000;
 
 const QUICK_OPTIONS = [
   "Submit a Complaint",
@@ -60,13 +63,23 @@ function greeting(firstName) {
 }
 
 function toChatHistory(messages) {
-  return messages
+  const history = messages
     .slice(1)
     .slice(-MAX_MESSAGES)
     .map(({ sender, text }) => ({
       role: sender === "citizen" ? "user" : "assistant",
       text,
     }));
+
+  let characterCount = history.reduce((total, message) => total + message.text.length, 0);
+  while (history.length && characterCount > MAX_CONVERSATION_CHARACTERS) {
+    characterCount -= history.shift().text.length;
+  }
+
+  // Do not start a provider context with an assistant turn after trimming.
+  if (history[0]?.role === "assistant") history.shift();
+
+  return history;
 }
 
 // -----------------------------------------------------------------------------
@@ -208,28 +221,10 @@ export default function CreateComplaint() {
     setAssistantError("");
     setAssistantLoading(true);
 
-    const controller = new AbortController();
-    let timeoutId;
-
-    const timeout = new Promise((_, reject) => {
-      timeoutId = window.setTimeout(() => {
-        controller.abort();
-
-        reject(
-          new Error(
-            "The AI assistant is taking longer than expected. Please retry."
-          )
-        );
-      }, REQUEST_TIMEOUT);
-    });
-
     try {
-      const result = await Promise.race([
-        chatWithComplaintAssistant(history, {
-          signal: controller.signal,
-        }),
-        timeout,
-      ]);
+      const result = await chatWithComplaintAssistant(history, {
+        timeoutMs: REQUEST_TIMEOUT,
+      });
 
       if (
         !result ||
@@ -261,7 +256,6 @@ export default function CreateComplaint() {
           "Unable to contact the AI assistant. Please try again."
       );
     } finally {
-      window.clearTimeout(timeoutId);
       assistantRequestInFlightRef.current = false;
       setAssistantLoading(false);
     }
@@ -293,6 +287,8 @@ export default function CreateComplaint() {
     setMessages(updatedMessages);
     setPendingAssistantMessage(message);
     setAssistantError("");
+    setAssistantDraft(null);
+    setAssistantReadyForReview(false);
     setChatInput("");
 
     await requestAssistant(toChatHistory(updatedMessages));
@@ -596,6 +592,7 @@ export default function CreateComplaint() {
 
               <ul className="mt-3 space-y-2.5 text-sm text-slate-600">
                 {[
+                  "Provide short complaint Title",
                   "Name the street or a nearby landmark",
                   "Say when the problem started",
                   "Add a clear photo of the issue",

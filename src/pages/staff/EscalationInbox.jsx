@@ -104,7 +104,7 @@ export default function EscalationInbox() {
               <article key={item.id} className="glass rounded-2xl p-5 sm:p-6">
                 <div className="flex flex-col justify-between gap-4 sm:flex-row">
                   <div className="min-w-0">
-                    <p className="text-xs font-medium text-slate-500">Complaint {item.complaint?.id || item.complaint_id}</p>
+                    <p className="text-xs font-medium text-slate-500">Tracking number: {item.complaint?.tracking_number || "Unavailable"}</p>
                     <h3 className="mt-1 text-lg font-semibold text-slate-900">{item.complaint?.title || "Complaint details unavailable"}</h3>
                     <p className="mt-1 text-sm text-slate-600">{item.complaint?.category?.name || "Uncategorized"} · From {item.origin_barangay?.name || "Barangay"}</p>
                     <p className="mt-3 text-sm text-slate-700"><span className="font-medium">Requested department:</span> {item.destination_department?.name || "Not specified"}</p>

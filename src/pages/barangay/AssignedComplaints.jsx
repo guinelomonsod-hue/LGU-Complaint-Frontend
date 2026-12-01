@@ -381,7 +381,7 @@ export default function AssignedComplaints() {
                   <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                     <div className="min-w-0">
                       <p className="text-xs font-medium text-slate-500">
-                        Complaint ID: {complaint.id}
+                        Tracking number: {complaint.tracking_number || "Unavailable"}
                       </p>
 
                       <h3 className="mt-1 text-lg font-semibold text-slate-900">

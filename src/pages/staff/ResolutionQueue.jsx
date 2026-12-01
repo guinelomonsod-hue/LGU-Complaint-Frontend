@@ -310,7 +310,7 @@ export default function ResolutionQueue() {
                           {itemComplaint?.title || "Complaint details unavailable"}
                         </h3>
                         <p className="mt-1 text-sm text-slate-500">
-                          Complaint reference: {resolution.complaint_id}
+                          Tracking number: {itemComplaint?.tracking_number || "Unavailable"}
                         </p>
                       </div>
 

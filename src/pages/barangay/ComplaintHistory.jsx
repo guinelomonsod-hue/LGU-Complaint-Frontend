@@ -106,7 +106,7 @@ function ComplaintHistoryContent({
           <tbody className="divide-y divide-slate-100">
             {complaints.map((complaint) => (
               <tr key={complaint.id} className="glass-hover">
-                <td className="whitespace-nowrap px-5 py-4 font-mono text-xs text-slate-600">{complaint.id}</td>
+                <td className="whitespace-nowrap px-5 py-4 font-mono text-xs text-slate-600">{complaint.tracking_number || "Unavailable"}</td>
                 <td className="px-5 py-4 font-semibold text-slate-900">{complaint.title || "Title unavailable"}</td>
                 <td className="px-5 py-4 text-slate-600">{complaint.category?.name || "Uncategorized"}</td>
                 <td className="whitespace-nowrap px-5 py-4 text-slate-600">{formatDate(complaint.created_at)}</td>

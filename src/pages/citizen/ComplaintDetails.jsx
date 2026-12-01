@@ -137,7 +137,7 @@ export default function ComplaintDetails() {
     ? [
         {
           label: "Reference",
-          value: complaint.reference_number || complaint.id,
+          value: complaint.tracking_number || "Unavailable",
         },
         {
           label: "Category",
@@ -202,7 +202,7 @@ export default function ComplaintDetails() {
 
                 <p className="mt-2 text-sm leading-6 text-slate-600">
                   {complaint.category?.name || "Uncategorized"} ·
-                  {" "}Reference {complaint.reference_number || complaint.id}
+                  {" "}Tracking number {complaint.tracking_number || "Unavailable"}
                 </p>
               </div>
             </div>

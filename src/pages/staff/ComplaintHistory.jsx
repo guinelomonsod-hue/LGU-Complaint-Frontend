@@ -28,7 +28,10 @@ export default function ComplaintHistory() {
 
   useEffect(() => {
     let active = true;
-    getStaffComplaintHistory(page)
+    const trackingNumber = /^BS-[0-9A-HJKMNP-TV-Z-]{1,22}$/i.test(search.trim())
+      ? search.trim().toUpperCase()
+      : "";
+    getStaffComplaintHistory(page, trackingNumber)
       .then((result) => {
         if (!active) return;
         setComplaints(result.data || []);
@@ -41,7 +44,7 @@ export default function ComplaintHistory() {
         if (active) setLoading(false);
       });
     return () => { active = false; };
-  }, [page, reloadKey]);
+  }, [page, reloadKey, search]);
 
   const statuses = useMemo(
     () => [...new Set(complaints.map((complaint) => complaint.status))].sort(),
@@ -49,7 +52,7 @@ export default function ComplaintHistory() {
   );
 
   const visibleComplaints = complaints.filter((complaint) => {
-    const text = `${complaint.id} ${complaint.title} ${complaint.category?.name || ""} ${complaint.barangay?.name || ""}`.toLowerCase();
+    const text = `${complaint.tracking_number || ""} ${complaint.title} ${complaint.category?.name || ""} ${complaint.barangay?.name || ""}`.toLowerCase();
     return text.includes(search.toLowerCase()) &&
       (statusFilter === "all" || complaint.status === statusFilter);
   });
@@ -85,7 +88,7 @@ export default function ComplaintHistory() {
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search ID, title, category, or barangay"
+            placeholder="Search tracking number, title, category, or barangay"
             aria-label="Search complaint history"
             className="glass-input w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100 sm:flex-1"
           />
@@ -123,7 +126,7 @@ export default function ComplaintHistory() {
                 <tbody className="divide-y divide-slate-100">
                   {visibleComplaints.map((complaint) => (
                     <tr key={complaint.id} className="glass-hover">
-                      <td className="px-5 py-4"><p className="font-semibold text-slate-900">{complaint.title}</p><p className="mt-1 text-xs text-slate-500">{complaint.id}</p></td>
+                      <td className="px-5 py-4"><p className="font-semibold text-slate-900">{complaint.title}</p><p className="mt-1 text-xs text-slate-500">Tracking number: {complaint.tracking_number || "Unavailable"}</p></td>
                       <td className="px-5 py-4 text-slate-600">{complaint.category?.name || "Uncategorized"}</td>
                       <td className="px-5 py-4 text-slate-600">{complaint.barangay?.name || "—"}</td>
                       <td className="px-5 py-4 text-slate-600">{formatDate(complaint.updated_at)}</td>

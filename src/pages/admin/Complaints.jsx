@@ -74,7 +74,7 @@ export default function AdminComplaints() {
                 </tr>
               ) : result?.data?.length ? result.data.map((complaint) => (
                 <tr key={complaint.id} className="glass-hover">
-                  <td className="px-4 py-3"><span className="block font-medium text-slate-900">{complaint.title}</span><span className="text-xs text-slate-500">{complaint.id}</span></td>
+                  <td className="px-4 py-3"><span className="block font-medium text-slate-900">{complaint.title}</span><span className="text-xs text-slate-500">Tracking number: {complaint.tracking_number || "Unavailable"}</span></td>
                   <td className="px-4 py-3"><span className="block text-slate-900">{complaint.citizen?.full_name || "Unknown"}</span><span className="text-xs text-slate-500">{complaint.citizen?.email || complaint.citizen_id}</span></td>
                   <td className="px-4 py-3">{complaint.is_anonymous ? "Yes" : "No"}</td>
                   <td className="px-4 py-3 capitalize">{complaint.status?.replaceAll("_", " ")}</td>

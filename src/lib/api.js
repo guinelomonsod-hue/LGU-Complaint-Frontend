@@ -1030,13 +1030,15 @@ export function getStaffComplaints(page = 1) {
   return fetchWithAccessToken(`/staff/complaints?page=${page}`);
 }
 
-export function getStaffComplaintHistory(page = 1) {
+export function getStaffComplaintHistory(page = 1, trackingNumber = "") {
+  const params = new URLSearchParams({ page: String(page) });
+  if (trackingNumber) params.set("tracking_number", trackingNumber);
   return getCachedUserResponse(
     staffComplaintHistoryCache,
     staffComplaintHistoryRequests,
-    `page:${page}`,
+    `page:${page}:tracking:${trackingNumber}`,
     STAFF_COMPLAINT_HISTORY_CACHE_TTL,
-    `/staff/complaints/history?page=${page}`
+    `/staff/complaints/history?${params.toString()}`
   );
 }
 

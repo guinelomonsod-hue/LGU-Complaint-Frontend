@@ -13,7 +13,7 @@ export function ComplaintSummaryCard({ complaint }) {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 font-mono text-[11px] font-medium text-slate-600">
-                      Ref: {complaint.id}
+                      Tracking number: {complaint.tracking_number || "Unavailable"}
                     </p>
 
                     <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-900">

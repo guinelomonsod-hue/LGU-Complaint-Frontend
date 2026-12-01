@@ -39,7 +39,7 @@ Vite opens the site automatically. The Vite configuration proxies `/api` to `htt
 | `VITE_SUPABASE_URL` | Yes | Supabase project URL used by the browser Auth client. |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Yes | Public Supabase publishable key used to initialize the browser client. It is designed for frontend use; never use a Supabase secret/service-role key here. |
 | `VITE_API_URL` | No | Laravel API origin or API base. Defaults to `/api`; the client appends `/api` when the configured value does not already end with it. For local development, leave it unset to use the Vite proxy. |
-| `DEV_ALLOWED_HOSTS` | No | Comma-separated exact hostnames Vite may accept for trusted remote development. Wildcard and suffix patterns are discarded by the project parser. Not a `VITE_` browser variable. |
+| `DEV_ALLOWED_HOSTS` | No | Comma-separated exact hostnames Vite may accept for trusted remote development. Invalid host patterns, wildcards, and suffix entries are discarded. Not a `VITE_` browser variable. |
 
 Restart Vite after changing `.env.local`. Keep backend-only settings such as `SUPABASE_SECRET_KEY`, database credentials, and `GROQ_API_KEY` in the backend environment only.
 
@@ -62,9 +62,9 @@ npm run preview   # Preview the built bundle locally
 npm run lint      # Run ESLint
 ```
 
-The frontend does not include an automated test runner. Use the role-by-role
-manual walkthrough in `../docs/MANUAL-UAT-CHECKLIST.md` to verify the running
-UI and its API workflows.
+The frontend includes a Vitest test script. Run `npm test` from `frontend/` in
+an isolated development environment. Use the role-by-role manual walkthrough
+in `../docs/MANUAL-UAT-CHECKLIST.md` for running-UI and API workflow checks.
 
 Build and preview:
 

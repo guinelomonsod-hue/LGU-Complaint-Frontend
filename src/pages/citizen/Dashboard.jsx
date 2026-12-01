@@ -444,6 +444,8 @@ export default function CitizenDashboard() {
                                         </span>
 
                                         <span className="mt-1 block text-xs text-slate-500">
+                                            Tracking number: {complaint.tracking_number || "Unavailable"}
+                                            {" · "}
                                             {complaint.category?.name ||
                                                 "Uncategorized"}
                                             {" · "}

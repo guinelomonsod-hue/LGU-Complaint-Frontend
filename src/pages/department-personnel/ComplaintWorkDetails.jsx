@@ -10,11 +10,11 @@ import {
   inputClass,
   primaryBtn,
 } from "../../components/ui";
+import ComplaintEvidence from "../../components/ComplaintEvidence";
 import {
   getDepartmentPersonnelComplaint,
   startDepartmentPersonnelWork,
   submitComplaintResolution,
-  getComplaintAttachmentSignedUrl,
 } from "../../lib/api";
 
 const MAX_FILES = 5;
@@ -185,40 +185,6 @@ export default function ComplaintWorkDetails() {
     setBeforePhoto(file);
   }
 
-  // Open an existing complaint attachment using a signed URL.
-  async function openAttachment(attachmentId) {
-    const newWindow = window.open("", "_blank");
-    if (newWindow) {
-      // Keep the synchronous popup handle, but sever access to this application immediately.
-      newWindow.opener = null;
-    }
-
-    try {
-      const result = await getComplaintAttachmentSignedUrl(attachmentId);
-
-      if (!result.signed_url) {
-        throw new Error("Attachment URL is unavailable.");
-      }
-
-      if (!newWindow) {
-        throw new Error(
-          "Your browser blocked the attachment tab. Allow popups and try again."
-        );
-      }
-
-      newWindow.location.href = result.signed_url;
-    } catch (err) {
-      newWindow?.close();
-
-      void Swal.fire({
-        title: "Unable to open attachment",
-        text: err.message || "Please try again.",
-        icon: "error",
-        confirmButtonColor: "#047857",
-      });
-    }
-  }
-
   // Submit work details and supporting evidence.
   async function submit(event) {
     event.preventDefault();
@@ -376,7 +342,7 @@ export default function ComplaintWorkDetails() {
         <section className="glass rounded-2xl">
           <div className="p-6">
             <p className="text-xs font-medium text-slate-500">
-              Complaint ID: {complaint.id}
+              Tracking number: {complaint.tracking_number || "Unavailable"}
             </p>
 
             <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">
@@ -466,41 +432,7 @@ export default function ComplaintWorkDetails() {
           </section>
         )}
 
-        {/* Original complaint evidence */}
-        {complaint.attachments?.length > 0 && (
-          <section className="glass rounded-2xl p-6">
-            <h2 className="text-base font-semibold text-slate-900">
-              Original complaint evidence
-            </h2>
-
-            <p className="mt-1 text-sm text-slate-500">
-              Files originally submitted by the citizen.
-            </p>
-
-            <ul className="mt-4 space-y-2">
-              {complaint.attachments.map((attachment) => (
-                <li
-                  key={attachment.id}
-                  className="glass-soft flex items-center justify-between gap-3 rounded-xl p-3"
-                >
-                  <span className="break-all text-sm text-slate-700">
-                    {attachment.file_name ||
-                      attachment.original_name ||
-                      "Complaint attachment"}
-                  </span>
-
-                  <button
-                    type="button"
-                    onClick={() => openAttachment(attachment.id)}
-                    className="shrink-0 text-sm font-semibold text-emerald-800 hover:underline"
-                  >
-                    View file
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        <ComplaintEvidence attachments={complaint.attachments || []} />
 
         {/* Resolution submission form */}
         <form

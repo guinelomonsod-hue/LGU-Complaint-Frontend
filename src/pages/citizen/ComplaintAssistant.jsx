@@ -405,6 +405,7 @@ export default function ComplaintAssistant({
                   value={chatInput}
                   onChange={(event) => setChatInput(event.target.value)}
                   placeholder="Ask AI Assistant..."
+                  maxLength={2000}
                   disabled={assistantBlocked}
                   autoComplete="off"
                   className="min-w-0 flex-1 bg-transparent px-2.5 py-2 text-sm text-slate-900 outline-none placeholder:text-slate-400 disabled:cursor-not-allowed"
@@ -420,9 +421,13 @@ export default function ComplaintAssistant({
                 </button>
               </form>
 
-              <p className="text-center text-xs text-slate-400">
-                The assistant can make mistakes. Check the details before you
-                submit.
+              <p className="text-center text-xs leading-5 text-slate-500">
+                Messages are sent to an external AI service to generate
+                guidance. Avoid sharing sensitive personal details. This is
+                not an official LGU decision, and chatting does not submit a
+                complaint. Check the draft; only the separate confirmation
+                step submits it. Up to 60 recent messages and 20,000
+                characters are used as conversation context.
               </p>
             </div>
           </dialog>

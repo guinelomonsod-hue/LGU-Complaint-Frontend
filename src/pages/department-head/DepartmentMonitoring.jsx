@@ -188,7 +188,7 @@ export default function DepartmentMonitoring() {
                 <article key={complaint.id} className="glass rounded-2xl p-5 sm:p-6">
                   <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                     <div className="min-w-0">
-                      <p className="text-xs font-medium text-slate-500">Complaint {complaint.id}</p>
+                      <p className="text-xs font-medium text-slate-500">Tracking number: {complaint.tracking_number || "Unavailable"}</p>
                       <h3 className="mt-1 text-lg font-semibold text-slate-900">{complaint.title}</h3>
                       <p className="mt-1 text-sm text-slate-600">
                         {complaint.category?.name || "Uncategorized"}

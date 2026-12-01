@@ -5,6 +5,7 @@ import {
   Icon,
   focusRing,
 } from "../../components/ui";
+import ComplaintEvidence from "../../components/ComplaintEvidence";
 import {
   getStaffComplaint,
   reviewComplaint,
@@ -352,6 +353,7 @@ export default function ComplaintReview({ complaintId, onClose }) {
         {!loading && complaint && (
           <>
             <ComplaintSummaryCard complaint={complaint} />
+            <ComplaintEvidence attachments={complaint.attachments || []} />
 
             <ComplaintActionPanels
               complaint={complaint}
