@@ -1,11 +1,13 @@
 export default function ComplaintIdentity({ complaint, className = "" }) {
-  if (complaint?.is_anonymous === true) {
+  const anonymity = complaint?.is_anonymous;
+
+  if (anonymity === true || anonymity === 1 || anonymity === "1") {
     return (
       <p className={`text-xs text-slate-500 ${className}`}>Anonymous complainant</p>
     );
   }
 
-  if (complaint?.is_anonymous !== false) {
+  if (anonymity !== false && anonymity !== 0 && anonymity !== "0") {
     return (
       <p className={`text-xs text-slate-500 ${className}`}>
         Citizen information unavailable
