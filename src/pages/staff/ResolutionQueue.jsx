@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import StaffLayout from "../../layouts/StaffLayout";
 import { ContentSkeleton } from "../../components/Skeletons";
+import ComplaintIdentity from "../../components/ComplaintIdentity";
 import {
   Icon,
   focusRing,
@@ -405,7 +406,7 @@ export default function ResolutionQueue() {
       {/* Review modal */}
       {selectedResolution && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-3 backdrop-blur-sm sm:p-6"
+          className="modal-scrollbar modal-backdrop-scrollbar fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-3 backdrop-blur-sm sm:p-6"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) closeReview();
           }}
@@ -414,7 +415,7 @@ export default function ResolutionQueue() {
             role="dialog"
             aria-modal="true"
             aria-label="Review submitted resolution"
-            className="my-auto max-h-[94vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white shadow-2xl"
+            className="modal-scrollbar my-auto max-h-[94vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white shadow-2xl"
           >
             {/* Modal header */}
             <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-slate-200 bg-white px-6 py-5">
@@ -454,10 +455,10 @@ export default function ResolutionQueue() {
                     label="Complaint Title"
                     value={complaint?.title}
                   />
-                  <InfoItem
-                    label="Citizen"
-                    value={getFullName(complaint?.citizen)}
-                  />
+                  <div>
+                    <p className="text-xs font-medium text-slate-500">Complainant</p>
+                    <ComplaintIdentity complaint={complaint} />
+                  </div>
                   <InfoItem
                     label="Category"
                     value={complaint?.category?.name}

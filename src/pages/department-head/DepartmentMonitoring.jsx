@@ -4,6 +4,7 @@ import Swal from "sweetalert2";
 import StaffLayout from "../../layouts/StaffLayout";
 import { Icon, inputClass, primaryBtn, secondaryBtn, StatusBadge } from "../../components/ui";
 import { ContentSkeleton } from "../../components/Skeletons";
+import ComplaintIdentity from "../../components/ComplaintIdentity";
 import {
   getDepartmentMonitoring,
   recordDepartmentEscalationOutcome,
@@ -192,8 +193,8 @@ export default function DepartmentMonitoring() {
                       <h3 className="mt-1 text-lg font-semibold text-slate-900">{complaint.title}</h3>
                       <p className="mt-1 text-sm text-slate-600">
                         {complaint.category?.name || "Uncategorized"}
-                        {complaint.citizen?.full_name ? ` · Submitted by ${complaint.citizen.full_name}` : ""}
                       </p>
+                      <ComplaintIdentity complaint={complaint} />
                     </div>
                     <StatusBadge status={formatStatus(complaint.status)} />
                   </div>

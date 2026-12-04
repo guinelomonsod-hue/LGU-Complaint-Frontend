@@ -3,6 +3,7 @@ import StaffLayout from "../../layouts/StaffLayout";
 import { Icon, StatusBadge } from "../../components/ui";
 import { getStaffComplaint, getStaffComplaintHistory } from "../../lib/api";
 import { ContentSkeleton } from "../../components/Skeletons";
+import ComplaintIdentity from "../../components/ComplaintIdentity";
 
 const formatStatus = (status = "unknown") =>
   status.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
@@ -126,7 +127,7 @@ export default function ComplaintHistory() {
                 <tbody className="divide-y divide-slate-100">
                   {visibleComplaints.map((complaint) => (
                     <tr key={complaint.id} className="glass-hover">
-                      <td className="px-5 py-4"><p className="font-semibold text-slate-900">{complaint.title}</p><p className="mt-1 text-xs text-slate-500">Tracking number: {complaint.tracking_number || "Unavailable"}</p></td>
+                      <td className="px-5 py-4"><p className="font-semibold text-slate-900">{complaint.title}</p><p className="mt-1 text-xs text-slate-500">Tracking number: {complaint.tracking_number || "Unavailable"}</p><ComplaintIdentity complaint={complaint} /></td>
                       <td className="px-5 py-4 text-slate-600">{complaint.category?.name || "Uncategorized"}</td>
                       <td className="px-5 py-4 text-slate-600">{complaint.barangay?.name || "—"}</td>
                       <td className="px-5 py-4 text-slate-600">{formatDate(complaint.updated_at)}</td>
@@ -151,7 +152,7 @@ export default function ComplaintHistory() {
 
         {(detailsLoading || detailsError || selected) && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm" onMouseDown={(event) => event.target === event.currentTarget && setSelected(null)}>
-            <section role="dialog" aria-modal="true" aria-labelledby="history-details-title" className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white shadow-2xl">
+            <section role="dialog" aria-modal="true" aria-labelledby="history-details-title" className="modal-scrollbar max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white shadow-2xl">
               <div className="flex items-start justify-between border-b border-slate-100 p-5">
                 <div><h3 id="history-details-title" className="text-lg font-semibold text-slate-900">Complaint details</h3><p className="mt-1 text-sm text-slate-500">Read-only history view</p></div>
                 <button type="button" onClick={() => { setSelected(null); setDetailsError(""); }} className="rounded-xl px-3 py-1 text-slate-500 hover:bg-slate-100" aria-label="Close details">✕</button>
@@ -165,6 +166,7 @@ export default function ComplaintHistory() {
                     <div className="glass-soft rounded-xl p-3"><dt className="text-xs font-semibold uppercase text-slate-500">Handling level</dt><dd className="mt-1 text-sm capitalize text-slate-900">{selected.resolution_level || "Not set"}</dd></div>
                     <div className="glass-soft rounded-xl p-3"><dt className="text-xs font-semibold uppercase text-slate-500">Submitted</dt><dd className="mt-1 text-sm text-slate-900">{formatDate(selected.created_at)}</dd></div>
                   </dl>
+                  <div><p className="text-xs font-semibold uppercase text-slate-500">Complainant</p><ComplaintIdentity complaint={selected} /></div>
                   <div><h4 className="text-sm font-semibold text-slate-900">Description</h4><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">{selected.description}</p></div>
                   {selected.rejection_reason && <div className="rounded-xl border border-red-100 bg-red-50 p-4"><h4 className="text-sm font-semibold text-red-900">Rejection reason</h4><p className="mt-1 whitespace-pre-wrap text-sm text-red-800">{selected.rejection_reason}</p></div>}
                   {selected.attachments?.length > 0 && <div><h4 className="text-sm font-semibold text-slate-900">Supporting files</h4><ul className="mt-2 list-inside list-disc text-sm text-slate-600">{selected.attachments.map((file) => <li key={file.id}>{file.file_name}</li>)}</ul></div>}

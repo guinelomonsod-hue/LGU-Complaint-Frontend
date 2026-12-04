@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Swal from "sweetalert2";
 import StaffLayout from "../../layouts/StaffLayout";
+import ComplaintIdentity from "../../components/ComplaintIdentity";
 import { Icon, inputClass, primaryBtn } from "../../components/ui";
 import {
   getDepartmentHeadComplaints,
@@ -215,6 +216,7 @@ export default function ComplaintAssignment() {
                     <p className="mt-1 text-sm text-slate-500">
                       {complaint.category?.name || "Uncategorized"}
                     </p>
+                    <ComplaintIdentity complaint={complaint} />
                   </div>
 
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 ring-1 ring-amber-100">
@@ -245,7 +247,7 @@ export default function ComplaintAssignment() {
 
         {selectedComplaint && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4 backdrop-blur-sm"
+            className="modal-scrollbar modal-backdrop-scrollbar fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4 backdrop-blur-sm"
             onMouseDown={(event) => {
               if (event.target === event.currentTarget) closeAssignModal();
             }}

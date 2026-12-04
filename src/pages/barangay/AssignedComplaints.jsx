@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Swal from "sweetalert2";
 import StaffLayout from "../../layouts/StaffLayout";
 import { ContentSkeleton } from "../../components/Skeletons";
+import ComplaintIdentity from "../../components/ComplaintIdentity";
 import {
   getBarangayHeadComplaints,
   getDepartments,
@@ -395,6 +396,8 @@ export default function AssignedComplaints() {
                         ).toLocaleDateString()}
                       </p>
 
+                      <ComplaintIdentity complaint={complaint} />
+
                       <p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-600">
                         {complaint.description}
                       </p>
@@ -584,7 +587,7 @@ export default function AssignedComplaints() {
         {/* Resolution Modal */}
         {selectedResolution && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4 backdrop-blur-sm"
+            className="modal-scrollbar modal-backdrop-scrollbar fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4 backdrop-blur-sm"
             onMouseDown={(event) =>
               event.target === event.currentTarget &&
               !submittingResolution &&

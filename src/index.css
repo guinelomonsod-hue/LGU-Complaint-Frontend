@@ -16,6 +16,96 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Keep modal scrollbars slim and legible without changing page scrollbars. */
+.modal-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #94a3b8 #f1f5f9;
+  scrollbar-gutter: stable;
+  -webkit-overflow-scrolling: touch;
+}
+
+.modal-scrollbar:hover {
+  scrollbar-color: #059669 #f1f5f9;
+}
+
+.modal-scrollbar::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.modal-scrollbar::-webkit-scrollbar-track {
+  border-radius: 9999px;
+  background: #f1f5f9;
+}
+
+.modal-scrollbar::-webkit-scrollbar-thumb {
+  border: 1px solid #f1f5f9;
+  border-radius: 9999px;
+  background: #94a3b8;
+}
+
+.modal-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #059669;
+}
+
+.dark .modal-scrollbar {
+  scrollbar-color: #64748b #1e293b;
+}
+
+.dark .modal-scrollbar:hover {
+  scrollbar-color: #34d399 #1e293b;
+}
+
+.dark .modal-scrollbar::-webkit-scrollbar-track {
+  background: #1e293b;
+}
+
+.dark .modal-scrollbar::-webkit-scrollbar-thumb {
+  border-color: #1e293b;
+  background: #64748b;
+}
+
+.dark .modal-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #34d399;
+}
+
+.modal-backdrop-scrollbar {
+  scrollbar-color: #64748b transparent;
+}
+
+.modal-backdrop-scrollbar:hover {
+  scrollbar-color: #34d399 transparent;
+}
+
+.modal-backdrop-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.modal-backdrop-scrollbar::-webkit-scrollbar-thumb {
+  border-color: transparent;
+  background: rgba(203, 213, 225, 0.65);
+}
+
+.modal-backdrop-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #34d399;
+}
+
+.dark .modal-backdrop-scrollbar {
+  scrollbar-color: #94a3b8 transparent;
+}
+
+.dark .modal-backdrop-scrollbar:hover {
+  scrollbar-color: #34d399 transparent;
+}
+
+.dark .modal-backdrop-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.65);
+}
+
+.dark .modal-backdrop-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #34d399;
+}
+
 body {
   min-width: 320px;
   min-height: 100vh;

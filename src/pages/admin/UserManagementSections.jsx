@@ -14,7 +14,7 @@ export function CreateStaffAccountDialog({
         {/* Create Staff Account Form */}
         {showForm && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4 backdrop-blur-sm"
+            className="modal-scrollbar modal-backdrop-scrollbar fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4 backdrop-blur-sm"
             onMouseDown={(event) => {
               if (event.target === event.currentTarget) closeCreateForm();
             }}

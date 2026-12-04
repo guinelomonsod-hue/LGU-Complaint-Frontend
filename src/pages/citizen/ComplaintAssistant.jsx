@@ -121,7 +121,7 @@ export default function ComplaintAssistant({
               role="log"
               aria-live="polite"
               aria-relevant="additions"
-              className="flex-1 overflow-y-auto bg-slate-50/50"
+              className="modal-scrollbar flex-1 overflow-y-auto bg-slate-50/50"
             >
               {!hasConversation ? (
                 <div className="flex h-full flex-col items-center justify-center px-8 text-center">

@@ -221,7 +221,7 @@ export default function ComplaintEvidence({ attachments = [] }) {
             role="dialog"
             aria-modal="true"
             aria-label={`Evidence preview: ${displayName(preview.attachment)}`}
-            className="max-h-[95vh] w-full max-w-5xl overflow-auto rounded-2xl bg-white p-4 shadow-2xl"
+            className="modal-scrollbar max-h-[95vh] w-full max-w-5xl overflow-auto rounded-2xl bg-white p-4 shadow-2xl"
           >
             <div className="mb-3 flex items-center justify-between gap-3">
               <h2 className="break-all text-sm font-semibold text-slate-900">

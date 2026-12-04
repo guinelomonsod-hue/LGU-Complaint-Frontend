@@ -396,7 +396,7 @@ export default function ComplaintReview({ complaintId, onClose }) {
   if (onClose) {
     return (
       <div
-        className="fixed inset-0 z-40 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-3 backdrop-blur-sm sm:p-6"
+        className="modal-scrollbar modal-backdrop-scrollbar fixed inset-0 z-40 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-3 backdrop-blur-sm sm:p-6"
         onMouseDown={(event) => {
           if (event.target === event.currentTarget) returnToQueue();
         }}
@@ -405,7 +405,7 @@ export default function ComplaintReview({ complaintId, onClose }) {
           role="dialog"
           aria-modal="true"
           aria-label="Review complaint"
-          className="app-bg my-auto max-h-[94vh] w-full max-w-5xl overflow-y-auto rounded-3xl border border-slate-200 p-4 shadow-2xl sm:p-6"
+          className="modal-scrollbar app-bg my-auto max-h-[94vh] w-full max-w-5xl overflow-y-auto rounded-3xl border border-slate-200 p-4 shadow-2xl sm:p-6"
         >
           {content}
         </section>

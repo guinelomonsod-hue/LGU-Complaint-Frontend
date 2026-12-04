@@ -9,6 +9,7 @@ import {
 } from "../../components/ui";
 import { getDepartmentPersonnelComplaints } from "../../lib/api";
 import { ContentSkeleton } from "../../components/Skeletons";
+import ComplaintIdentity from "../../components/ComplaintIdentity";
 
 export default function MyAssignments() {
   const [assignments, setAssignments] = useState([]);
@@ -161,6 +162,8 @@ export default function MyAssignments() {
                             ? ` · ${item.barangay.name}`
                             : ""}
                         </p>
+
+                        <ComplaintIdentity complaint={item} />
 
                         <div className="mt-3 flex flex-wrap gap-2">
                           <PriorityBadge priority={item.priority} />

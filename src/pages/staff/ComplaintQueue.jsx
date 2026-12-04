@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getStaffComplaints } from "../../lib/api";
 import StaffLayout from "../../layouts/StaffLayout";
 import { Icon, StatusBadge, focusRing } from "../../components/ui";
+import ComplaintIdentity from "../../components/ComplaintIdentity";
 import ComplaintReview from "./ComplaintReview";
 
 const headings = ["Complaint", "Category", "Barangay", "Date Submitted", "Status", "Action"];
@@ -156,6 +157,7 @@ export default function ComplaintQueue() {
                         <p className="mt-0.5 text-xs text-slate-500">
                           Tracking number: {complaint.tracking_number || "Unavailable"}
                         </p>
+                        <ComplaintIdentity complaint={complaint} />
                       </td>
 
                       <td className="px-5 py-4 text-slate-600">

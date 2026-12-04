@@ -3,6 +3,7 @@ import StaffLayout from "../../layouts/StaffLayout";
 import { Icon, StatusBadge } from "../../components/ui";
 import { getBarangayComplaintHistory } from "../../lib/api";
 import { ContentSkeleton } from "../../components/Skeletons";
+import ComplaintIdentity from "../../components/ComplaintIdentity";
 
 const statuses = [
   "submitted",
@@ -107,7 +108,7 @@ function ComplaintHistoryContent({
             {complaints.map((complaint) => (
               <tr key={complaint.id} className="glass-hover">
                 <td className="whitespace-nowrap px-5 py-4 font-mono text-xs text-slate-600">{complaint.tracking_number || "Unavailable"}</td>
-                <td className="px-5 py-4 font-semibold text-slate-900">{complaint.title || "Title unavailable"}</td>
+                <td className="px-5 py-4"><p className="font-semibold text-slate-900">{complaint.title || "Title unavailable"}</p><ComplaintIdentity complaint={complaint} /></td>
                 <td className="px-5 py-4 text-slate-600">{complaint.category?.name || "Uncategorized"}</td>
                 <td className="whitespace-nowrap px-5 py-4 text-slate-600">{formatDate(complaint.created_at)}</td>
                 <td className="px-5 py-4"><StatusBadge status={formatStatus(complaint.status)} /></td>

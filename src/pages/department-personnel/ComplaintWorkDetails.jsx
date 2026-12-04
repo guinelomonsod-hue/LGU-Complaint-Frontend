@@ -11,6 +11,7 @@ import {
   primaryBtn,
 } from "../../components/ui";
 import ComplaintEvidence from "../../components/ComplaintEvidence";
+import ComplaintIdentity from "../../components/ComplaintIdentity";
 import {
   getDepartmentPersonnelComplaint,
   startDepartmentPersonnelWork,
@@ -375,11 +376,9 @@ export default function ComplaintWorkDetails() {
 
               <div>
                 <p className="text-xs font-medium text-slate-500">
-                  Submitted by
+                  Complainant
                 </p>
-                <p className="mt-1 text-sm font-medium text-slate-800">
-                  {complaint.citizen?.full_name || "Citizen"}
-                </p>
+                <ComplaintIdentity complaint={complaint} />
               </div>
 
               <div>

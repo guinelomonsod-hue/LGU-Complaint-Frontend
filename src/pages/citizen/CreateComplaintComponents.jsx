@@ -464,7 +464,6 @@ export function ComplaintDetailsForm({
                 id="evidence"
                 label="Supporting evidence"
                 icon="image"
-                optional
               >
                 <EvidencePicker
                   id="evidence"

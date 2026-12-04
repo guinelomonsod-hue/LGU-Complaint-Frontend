@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Icon, StatusBadge, focusRing, inputClass, primaryBtn } from "../../components/ui";
 import { MetaItem, DecisionButton, LevelOption, PriorityField, CheckIcon, XIcon } from "./ComplaintReviewComponents";
+import ComplaintIdentity from "../../components/ComplaintIdentity";
 
 export function ComplaintSummaryCard({ complaint }) {
   return (
@@ -38,6 +39,13 @@ export function ComplaintSummaryCard({ complaint }) {
                     value={complaint.priority || "medium"}
                   />
                 </dl>
+
+                <div className="mt-4">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    Complainant
+                  </p>
+                  <ComplaintIdentity complaint={complaint} />
+                </div>
 
                 <div className="mt-6">
                   <h3 className="text-sm font-semibold text-slate-900">
